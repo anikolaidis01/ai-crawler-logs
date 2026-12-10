@@ -1,0 +1,48 @@
+{
+  "name": "ai-crawler-logs",
+  "version": "0.1.0",
+  "description": "See which AI crawlers (GPTBot, ClaudeBot, PerplexityBot and more) read your site, from your own access logs, checked against the IP ranges each company publishes.",
+  "license": "MIT",
+  "author": "anikolaidis01",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/anikolaidis01/ai-crawler-logs.git"
+  },
+  "homepage": "https://github.com/anikolaidis01/ai-crawler-logs#readme",
+  "bugs": "https://github.com/anikolaidis01/ai-crawler-logs/issues",
+  "keywords": [
+    "ai",
+    "crawler",
+    "bots",
+    "gptbot",
+    "claudebot",
+    "perplexitybot",
+    "access-log",
+    "nginx",
+    "apache",
+    "seo",
+    "geo"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "bin": {
+    "ai-crawler-logs": "./bin/ai-crawler-logs.cjs"
+  },
+  "main": "./lib/index.cjs",
+  "files": [
+    "lib",
+    "bin",
+    "data",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test --test-timeout=60000 \"test/*.test.mjs\"",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "typescript": "^7.0.2"
+  }
+}

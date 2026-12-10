@@ -1,0 +1,34 @@
+name: Refresh IP ranges
+
+# Weekly: download each company's published IP ranges and commit them when they
+# changed, so the built-in copy stays current for everyone who installs the tool.
+on:
+  schedule:
+    - cron: "41 5 * * 2"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: node scripts/refresh-ranges.cjs
+      - name: Check the new data still passes the tests
+        run: |
+          npm ci
+          npm test
+      - name: Commit if changed
+        run: |
+          if git diff --quiet -- data/ranges.json; then echo "Nothing to commit."; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/ranges.json
+          git commit -m "Refresh published AI crawler IP ranges"
+          git push

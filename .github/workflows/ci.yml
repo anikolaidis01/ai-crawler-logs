@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test (${{ matrix.os }}, node ${{ matrix.node }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        # macOS runs in macos.yml (weekly and on demand): its runners are often unavailable,
+        # and a job that never starts would turn this badge red.
+        os: [ubuntu-latest, windows-latest]
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+        timeout-minutes: 6
+
+  node20:
+    name: smoke (ubuntu, node 20)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+      - name: The CLI reads a log from stdin and the library loads
+        run: |
+          printf '%s\n' '192.0.2.1 - - [10/Dec/2026:08:00:00 +0000] "GET / HTTP/1.1" 200 1 "-" "Mozilla/5.0 (compatible; GPTBot/1.2)"' \
+            | node bin/ai-crawler-logs.cjs | grep -q "GPTBot"
+          node -e "const { analyzeFiles } = require('./lib/index.cjs'); if (typeof analyzeFiles !== 'function') process.exit(1)"
