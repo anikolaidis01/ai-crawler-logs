@@ -58,7 +58,7 @@ npx -y github:anikolaidis01/ai-crawler-logs access.log access.log.*.gz  # rotate
 zcat access.log.*.gz | npx -y github:anikolaidis01/ai-crawler-logs     # or stdin
 ```
 
-`npx` from GitHub installs on every cold run, which takes about 15 seconds. If you use it often,
+`npx` from GitHub installs on every cold run, which takes 15 to 25 seconds. If you use it often,
 install it once: `npm i -g github:anikolaidis01/ai-crawler-logs`, then run `ai-crawler-logs`.
 
 | Option | |
