@@ -21,7 +21,13 @@ ClaudeBot  (Anthropic, training)  214 hit(s)
 
 GPTBot  (OpenAI, training)  103 hit(s)
   IP check: 96 in ranges, 7 not
-  Status:   200×56 403×47  (47 blocked)
+  Status:   200×56 403×40  (40 blocked)
+  Seen:     2026-12-02 10:00 to 2026-12-08 19:00 UTC
+      32  /
+      32  /blog/pricing-guide
+      32  /docs/api
+  Not in ranges (left out above):
+       7  /wp-login.php
   ...
 ```
 
@@ -38,8 +44,8 @@ AI companies now send three kinds of traffic, and they mean different things for
 | **user-triggered** | ChatGPT-User, Claude-User, Perplexity-User | Someone asked an assistant a question and it fetched your page to answer it. |
 
 The first kind is something many sites block. The other two are how you show up in AI answers.
-Analytics scripts never see any of them, because crawlers don't run JavaScript. Your server log
-does see them, and this tool reads it.
+Analytics scripts miss nearly all of them, because crawlers and fetchers don't run JavaScript.
+Your server log sees every request, and this tool reads it.
 
 It is the other half of [ai-referrals](https://github.com/anikolaidis01/ai-referrals), which counts
 the *people* who arrive from AI assistants.
@@ -59,11 +65,11 @@ install it once: `npm i -g github:anikolaidis01/ai-crawler-logs`, then run `ai-c
 |---|---|
 | `--format` | `text` (default), `json`, `markdown` (paste into an issue or a report) or `csv` (spreadsheets). |
 | `--top N` | How many paths to list per bot (default 5). |
-| `--ip forwarded` | Use the first `X-Forwarded-For` address instead of the logged client address. See [Behind a CDN or proxy](#behind-a-cdn-or-proxy). |
-| `--ranges FILE` | Use your own IP-range file. |
-| `update-ranges` | Download the latest IP lists into a local cache, which is used from then on. |
+| `--ip forwarded` | Use the last `X-Forwarded-For` address instead of the logged client address. See [Behind a CDN or proxy](#behind-a-cdn-or-proxy). |
+| `--ranges FILE` | Use your own IP-range file. Bots whose list is not in it are reported as not checked. |
+| `update-ranges` | Download the latest IP lists into a local cache. From then on, each list comes from whichever of the cache and the built-in copy is newer. |
 
-The tool exits with `0` after a report, or `2` on a usage error.
+Exit codes: `0` report printed, `1` a list failed to download or a file could not be read, `2` usage error.
 
 ### Log formats
 
@@ -86,9 +92,12 @@ For each bot with a published IP list, every hit is either **in ranges** or **no
 - **In ranges:** the address is on the company's official list, so it really is their crawler.
 - **Not in ranges:** the address is not on the list. Usually that is a scraper or vulnerability
   scanner using a famous bot's name. It can also mean the list changed since your copy was made,
-  so run `update-ranges` before drawing conclusions.
-- **Not checked:** some companies publish no list this tool can read (Meta, Amazon, ByteDance and others).
-  Their hits are counted but not judged.
+  so run `update-ranges` before drawing conclusions. These requests are counted, and their paths
+  listed separately, but they are kept out of the bot's status codes, times and top paths: a
+  scanner's `/wp-login.php` should not show up as GPTBot's reading list.
+- **Not checked by this tool:** the bot's hits are counted but not judged. Some operators publish
+  no list (Meta, Diffbot). Others publish one in a form this version doesn't read yet: Amazon's lists
+  are HTML pages, Claude-Agent's is TOML, and You.com relies on reverse DNS.
 
 The lists used:
 
@@ -108,7 +117,8 @@ The lists used:
 
 A copy of these lists ships with the tool, and the report prints its date. A
 [weekly workflow](.github/workflows/ranges.yml) refreshes the copy in this repository whenever a
-company changes its list. `update-ranges` gets the latest for you right away. It fetches only the
+company changes its list. `update-ranges` gets the latest for you right away, and a later
+upgrade of the tool never falls back to an older copy, because each list is compared by date. It fetches only the
 URLs above, gives up after 20 seconds per file, and keeps your previous copy of any list that
 fails to download or doesn't look like a range list.
 
@@ -120,10 +130,15 @@ may be the proxy's, and then nothing verifies. The tool notices and says so in t
 - when almost none match the published ranges.
 
 Two fixes:
-- log the real client address (for nginx, `real_ip_header` with `set_real_ip_from`), or
-- log `X-Forwarded-For` and run with `--ip forwarded`.
+- **Log the real client address.** This is the better fix. With nginx, use `real_ip_header` with
+  `set_real_ip_from` listing your proxy's addresses, so only your proxy is trusted.
+- **Log `X-Forwarded-For` and run with `--ip forwarded`.** The tool then uses the *last* address in the
+  header, the one your proxy appended. Earlier entries are whatever the client sent, and a scraper
+  can put a real GPTBot address there, so they are never used.
 
-Only use `--ip forwarded` when your proxy sets that header. Anyone can send it, so behind no proxy it proves nothing.
+With one proxy in front of the server, the last entry is the real client. With two or more
+(for example a CDN in front of a load balancer), the last entry is the first proxy, and nothing
+verifies. Use the first fix then.
 
 ## Bots it recognises
 
@@ -137,12 +152,16 @@ Only use `--ip forwarded` when your proxy sets that header. Anyone can send it, 
 | Amazon | Amazonbot | Amzn-SearchBot | Amzn-User |
 | Mistral | MistralAI-Training | MistralAI-Index | MistralAI-User |
 | Common Crawl | CCBot | | |
-| ByteDance | Bytespider | | |
+| ByteDance | Bytespider[^bytespider] | | |
 | DuckDuckGo | | DuckAssistBot | |
 | You.com | | YouBot | |
 | Diffbot | Diffbot (purpose not stated) | | Diffbot-User |
 
-Tokens and purposes come from each operator's crawler documentation, checked in December 2026.
+Tokens and purposes come from each operator's crawler documentation, checked in December 2026,
+with one exception.
+
+[^bytespider]: ByteDance's own Bytespider page could not be reached when this list was checked.
+    The token and its training purpose come from widely used third-party crawler lists instead.
 
 **Left out on purpose:**
 - **Googlebot, bingbot and Applebot.** They are general search crawlers, and counting them would

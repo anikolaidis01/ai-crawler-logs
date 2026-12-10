@@ -19,13 +19,17 @@ Reads nginx/Apache combined or common logs and JSON-lines logs (Caddy,
 Traefik, nginx escape=json). Files ending in .gz are decompressed. With no
 files, or "-", it reads standard input.
 
-  --ip forwarded  use the first X-Forwarded-For address (behind a CDN or proxy)
+  --ip forwarded  use the last X-Forwarded-For address (the one your proxy added)
   --format        text (default), json, markdown or csv
   --top N         paths to show per bot (default 5)
   --ranges FILE   use this IP-range file instead of the built-in one
 
 update-ranges downloads the current IP ranges from each company's official
-list into a local cache, which is then used instead of the built-in copy.
+list into a local cache. Each list is then taken from whichever of the cache
+and the built-in copy is newer.
+
+Exit codes: 0 report printed, 1 a list failed to download or a file could not
+be read, 2 usage error.
 
 https://github.com/anikolaidis01/ai-crawler-logs`;
 
@@ -128,10 +132,11 @@ async function main() {
   for (const f of files) for await (const line of readLines(f)) an.add(parseLine(line));
   const report = summarize(an, { top });
   const rangeDate = ranges.generated ? ranges.generated.slice(0, 10) : 'unknown';
-  const rangeNote = `IP ranges: ${ranges.from === CACHE ? 'updated copy' : 'built-in copy'} from ${rangeDate}`;
+  const FROM = { file: 'your file', 'built-in': 'built-in copy', 'built-in+cache': 'updated copy', none: 'none loaded' };
+  const rangeNote = `IP ranges: ${FROM[ranges.from]} from ${rangeDate}`;
 
   if (format === 'json') {
-    process.stdout.write(JSON.stringify({ ...report, ranges: { from: ranges.from === CACHE ? 'cache' : 'built-in', date: ranges.generated } }, null, 2) + '\n');
+    process.stdout.write(JSON.stringify({ ...report, ranges: { from: ranges.from, date: ranges.generated } }, null, 2) + '\n');
     return;
   }
   if (format === 'csv') {
@@ -142,7 +147,7 @@ async function main() {
     return;
   }
   /** @param {{ verification: { inRanges: number, notInRanges: number } | null }} b */
-  const verif = (b) => (b.verification ? `${b.verification.inRanges} in ranges, ${b.verification.notInRanges} not` : 'not checked (no IP list available)');
+  const verif = (b) => (b.verification ? `${b.verification.inRanges} in ranges, ${b.verification.notInRanges} not` : 'not checked by this tool');
   /** @param {Record<string, number>} s */
   const statuses = (s) => Object.entries(s).sort((x, y) => y[1] - x[1]).map(([c, n]) => `${c}×${n}`).join(' ');
 
@@ -169,12 +174,16 @@ async function main() {
   for (const b of report.bots) {
     w.write(`\n${clean(b.bot)}  (${clean(b.operator)}, ${CATEGORY_LABEL[b.category]})  ${b.hits} hit(s)\n`);
     w.write(`  IP check: ${verif(b)}\n`);
-    w.write(`  Status:   ${statuses(b.status)}${b.blocked ? `  (${b.blocked} blocked)` : ''}\n`);
+    if (Object.keys(b.status).length) w.write(`  Status:   ${statuses(b.status)}${b.blocked ? `  (${b.blocked} blocked)` : ''}\n`);
     if (b.first) w.write(`  Seen:     ${b.first.replace('T', ' ').slice(0, 16)} to ${(b.last ?? '').replace('T', ' ').slice(0, 16)} UTC\n`);
     for (const p of b.topPaths) w.write(`  ${String(p.hits).padStart(6)}  ${clean(p.path)}\n`);
+    if (b.verification?.notInRanges) {
+      w.write(`  Not in ranges (left out above):\n`);
+      for (const p of b.verification.notInRangesTopPaths) w.write(`  ${String(p.hits).padStart(6)}  ${clean(p.path)}\n`);
+    }
   }
   if (report.bots.some((b) => b.verification && b.verification.notInRanges)) {
-    w.write('\n"Not in ranges" means the address is not in the company\'s published list. It can be an\nimpostor using the bot\'s name, or a list that is out of date (run update-ranges).\n');
+    w.write('\n"Not in ranges" means the address is not in the company\'s published list. It can be an\nimpostor using the bot\'s name, or a list that is out of date (run update-ranges). Those\nrequests are left out of the status, times and paths shown for the bot.\n');
   }
   for (const msg of report.warnings) w.write(`\nNote: ${msg}\n`);
   w.write(`\n${rangeNote}.\n`);

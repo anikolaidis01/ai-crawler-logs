@@ -63,8 +63,9 @@ test('text report: per-bot hits, IP check, blocks, paths, UTC times', () => {
   assert.match(r.stdout, /ClaudeBot {2}\(Anthropic, training\) {2}3 hit\(s\)\n {2}IP check: 3 in ranges, 0 not/);
   assert.match(r.stdout, /Seen: {5}2026-12-09 23:59 to 2026-12-10 09:30 UTC/);
   assert.match(r.stdout, / {5}2 {2}\/pricing\n/, 'query strings are folded into the path');
-  assert.match(r.stdout, /GPTBot {2}\(OpenAI, training\) {2}2 hit\(s\)\n {2}IP check: 1 in ranges, 1 not\n {2}Status: {3}200×1 403×1 {2}\(1 blocked\)/);
-  assert.match(r.stdout, /meta-externalagent .*\n {2}IP check: not checked \(no IP list available\)\n {2}Status: {3}429×1 {2}\(1 blocked\)/);
+  // The impostor's 403 on /wp-login.php is not reported as GPTBot's behaviour, only listed apart.
+  assert.match(r.stdout, /GPTBot {2}\(OpenAI, training\) {2}2 hit\(s\)\n {2}IP check: 1 in ranges, 1 not\n {2}Status: {3}200×1\n {2}Seen: [^\n]+\n {7}1 {2}\/blog\n {2}Not in ranges \(left out above\):\n {7}1 {2}\/wp-login\.php\n/);
+  assert.match(r.stdout, /meta-externalagent .*\n {2}IP check: not checked by this tool\n {2}Status: {3}429×1 {2}\(1 blocked\)/);
   assert.match(r.stdout, /impostor using the bot's name, or a list that is out of date/);
   assert.match(r.stdout, /IP ranges: built-in copy from \d{4}-\d{2}-\d{2}\./);
 });
@@ -84,7 +85,9 @@ test('json, markdown and csv formats', () => {
   assert.equal(j.totals.botHits, 7);
   assert.equal(j.totals.unparsed, 1);
   assert.deepEqual(j.bots.map((b) => b.bot), ['ClaudeBot', 'GPTBot', 'meta-externalagent', 'Perplexity-User'], 'by hits, then name');
-  assert.deepEqual(j.bots[1].verification, { inRanges: 1, notInRanges: 1 });
+  assert.deepEqual(j.bots[1].verification, { inRanges: 1, notInRanges: 1, notInRangesTopPaths: [{ path: '/wp-login.php', hits: 1 }] });
+  assert.equal(j.bots[1].blocked, 0);
+  assert.deepEqual(j.bots[1].status, { 200: 1 });
   assert.equal(j.bots[2].verification, null);
   assert.equal(j.bots[0].first, '2026-12-09T23:59:59.000Z');
   assert.equal(j.ranges.from, 'built-in');
@@ -115,14 +118,22 @@ test('--top limits paths', () => {
 
 test('behind a proxy: a warning, and --ip forwarded uses X-Forwarded-For', () => {
   const lines = [];
-  for (let i = 0; i < 12; i++) lines.push(line(IP.proxy, '10/Dec/2026:08:00:00', 'GET / HTTP/1.1', 200, UA.claude, ` "${IP.claude}, 10.0.0.9"`));
+  // The client sent a junk X-Forwarded-For; our proxy appended the real address.
+  for (let i = 0; i < 12; i++) lines.push(line(IP.proxy, '10/Dec/2026:08:00:00', 'GET / HTTP/1.1', 200, UA.claude, ` "203.0.113.99, ${IP.claude}"`));
   const f = tmpFile('a.log', lines.join('\n'));
   const r = run([f]);
   assert.match(r.stdout, /IP check: 0 in ranges, 12 not/);
-  assert.match(r.stdout, /private addresses: the log probably records a proxy .* --ip forwarded/);
+  assert.match(r.stdout, /private addresses: the log probably records a proxy/);
   const r2 = run([f, '--ip', 'forwarded']);
   assert.match(r2.stdout, /IP check: 12 in ranges, 0 not/);
   assert.doesNotMatch(r2.stdout, /Note:/);
+});
+
+test('--ip forwarded: a real crawler address sent by the client is not trusted', () => {
+  // A scraper puts a genuine GPTBot address in X-Forwarded-For; the proxy appends the scraper's own.
+  const l = line(IP.proxy, '10/Dec/2026:08:00:00', 'GET / HTTP/1.1', 200, UA.gpt, ` "${IP.gpt}, ${IP.fake}"`);
+  const r = run([tmpFile('a.log', l + '\n'), '--ip', 'forwarded']);
+  assert.match(r.stdout, /GPTBot .*\n {2}IP check: 0 in ranges, 1 not/);
 });
 
 test('a CDN with public addresses gets the "almost no hits match" warning', () => {
@@ -158,7 +169,7 @@ test('--ranges with a custom file', () => {
   const custom = tmpFile('r.json', JSON.stringify({ generated: '2020-01-01T00:00:00Z', sources: { 'openai-gptbot': { url: '', creationTime: null, fetched: '', v4: ['192.0.2.0/24'], v6: [] } } }));
   const r = run([tmpFile('a.log', sample()), '--ranges', custom]);
   assert.match(r.stdout, /GPTBot .*\n {2}IP check: 1 in ranges, 1 not/);
-  assert.match(r.stdout, /ClaudeBot .*\n {2}IP check: 0 in ranges, 3 not/);
+  assert.match(r.stdout, /ClaudeBot .*\n {2}IP check: not checked by this tool/, 'a list missing from the file means not checked, not failed');
   assert.match(r.stdout, /from 2020-01-01/);
 });
 

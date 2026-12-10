@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 
 const require = createRequire(import.meta.url);
 const { parseLine, parseClfTime } = require('../lib/parse.cjs');
@@ -21,7 +24,7 @@ test('combined log format, with extra trailing fields', () => {
   assert.equal(h.path, '/a?b=1');
   assert.equal(h.status, 200);
   assert.equal(h.ua, UA.gpt);
-  assert.equal(h.forwardedFor, '198.51.100.1');
+  assert.equal(h.forwardedFor, '10.0.0.1', 'the last entry: the one the nearest proxy added');
 });
 
 test('common log format (no user agent) and malformed requests', () => {
@@ -113,6 +116,21 @@ test('the bundled snapshot covers every source and verifies a real address', () 
     assert.equal(inRanges(m, [id], first), true, id);
   }
   assert.equal(inRanges(m, Object.keys(SOURCES), '192.0.2.1'), false, 'documentation range is in nobody\'s list');
+});
+
+test('cache and built-in copy merge per list, newer wins', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'acl-merge-'));
+  const src = (fetched, cidr) => ({ url: '', creationTime: null, fetched, v4: [cidr], v6: [] });
+  const bundled = path.join(dir, 'b.json');
+  const cache = path.join(dir, 'c.json');
+  fs.writeFileSync(bundled, JSON.stringify({ generated: '2026-12-10', sources: { anthropic: src('2026-12-10', '192.0.2.0/24'), 'openai-gptbot': src('2026-12-10', '198.51.100.0/24') } }));
+  fs.writeFileSync(cache, JSON.stringify({ generated: '2026-11-01', sources: { anthropic: src('2026-11-01', '203.0.113.0/24'), 'openai-gptbot': src('2026-12-20', '203.0.113.0/24'), bogus: src('2030', '0.0.0.0/0') } }));
+  const r = loadRanges({ bundled, cache });
+  assert.deepEqual(r.sources.anthropic.v4, ['192.0.2.0/24'], 'an older cache never hides newer built-in data');
+  assert.deepEqual(r.sources['openai-gptbot'].v4, ['203.0.113.0/24'], 'a newer cache wins');
+  assert.equal(r.sources.bogus, undefined, 'unknown ids in the cache are ignored');
+  assert.equal(r.from, 'built-in+cache');
+  assert.equal(loadRanges({ bundled, cache: path.join(dir, 'none.json') }).from, 'built-in');
 });
 
 test('update keeps the previous copy of a source that fails', async () => {
