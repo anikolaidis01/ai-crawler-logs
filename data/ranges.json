@@ -1,10 +1,10 @@
 {
- "generated": "2026-12-16T01:31:45.503Z",
+ "generated": "2026-12-22T12:57:45.412Z",
  "sources": {
   "openai-gptbot": {
    "url": "https://openai.com/gptbot.json",
    "creationTime": "2026-09-22T02:00:07.000000",
-   "fetched": "2026-12-16T01:31:45.503Z",
+   "fetched": "2026-12-22T12:57:45.412Z",
    "v4": [
     "132.196.86.0/24",
     "172.182.202.0/25",
@@ -30,7 +30,7 @@
   "openai-searchbot": {
    "url": "https://openai.com/searchbot.json",
    "creationTime": "2026-01-02T11:00:00.000000",
-   "fetched": "2026-12-16T01:31:45.503Z",
+   "fetched": "2026-12-22T12:57:45.412Z",
    "v4": [
     "104.210.140.128/28",
     "13.66.216.176/28",
@@ -77,7 +77,7 @@
   "openai-chatgpt-user": {
    "url": "https://openai.com/chatgpt-user.json",
    "creationTime": "2026-12-11T00:04:35.257489",
-   "fetched": "2026-12-16T01:31:45.503Z",
+   "fetched": "2026-12-22T12:57:45.412Z",
    "v4": [
     "104.208.184.192/28",
     "104.210.139.192/28",
@@ -448,8 +448,8 @@
   },
   "anthropic": {
    "url": "https://claude.com/crawling/bots.json",
-   "creationTime": "2026-12-08T00:00:00Z",
-   "fetched": "2026-12-16T01:31:45.503Z",
+   "creationTime": "2026-12-19T23:26:35Z",
+   "fetched": "2026-12-22T12:57:45.412Z",
    "v4": [
     "216.73.216.0/22",
     "34.162.230.222/32",
@@ -472,7 +472,7 @@
   "perplexity-bot": {
    "url": "https://www.perplexity.ai/perplexitybot.json",
    "creationTime": "2026-11-18T16:30:18.000000",
-   "fetched": "2026-12-16T01:31:45.503Z",
+   "fetched": "2026-12-22T12:57:45.412Z",
    "v4": [
     "107.20.236.150/32",
     "18.210.92.235/32",
@@ -501,7 +501,7 @@
   "perplexity-user": {
    "url": "https://www.perplexity.ai/perplexity-user.json",
    "creationTime": "2026-10-28T16:48:51.000000",
-   "fetched": "2026-12-16T01:31:45.503Z",
+   "fetched": "2026-12-22T12:57:45.412Z",
    "v4": [
     "18.97.43.80/32",
     "18.97.43.81/32",
@@ -518,8 +518,8 @@
   },
   "google-common": {
    "url": "https://developers.google.com/static/crawling/ipranges/common-crawlers.json",
-   "creationTime": "2026-12-15T15:56:06.000000",
-   "fetched": "2026-12-16T01:31:45.503Z",
+   "creationTime": "2026-12-21T15:56:11.000000",
+   "fetched": "2026-12-22T12:57:45.412Z",
    "v4": [
     "192.178.4.0/27",
     "192.178.4.128/27",
@@ -844,8 +844,8 @@
   },
   "google-user": {
    "url": "https://developers.google.com/static/crawling/ipranges/user-triggered-fetchers.json",
-   "creationTime": "2026-12-15T15:56:06.000000",
-   "fetched": "2026-12-16T01:31:45.503Z",
+   "creationTime": "2026-12-21T15:56:11.000000",
+   "fetched": "2026-12-22T12:57:45.412Z",
    "v4": [
     "107.178.192.0/27",
     "107.178.192.128/27",
@@ -1949,8 +1949,8 @@
   },
   "google-user-google": {
    "url": "https://developers.google.com/static/crawling/ipranges/user-triggered-fetchers-google.json",
-   "creationTime": "2026-12-15T15:56:06.000000",
-   "fetched": "2026-12-16T01:31:45.503Z",
+   "creationTime": "2026-12-21T15:56:11.000000",
+   "fetched": "2026-12-22T12:57:45.412Z",
    "v4": [
     "142.250.32.0/27",
     "142.250.32.128/27",
@@ -2462,8 +2462,8 @@
   },
   "google-agents": {
    "url": "https://developers.google.com/static/crawling/ipranges/user-triggered-agents.json",
-   "creationTime": "2026-12-15T15:56:06.000000",
-   "fetched": "2026-12-16T01:31:45.503Z",
+   "creationTime": "2026-12-21T15:56:11.000000",
+   "fetched": "2026-12-22T12:57:45.412Z",
    "v4": [
     "136.121.16.0/24",
     "136.121.24.0/21",
@@ -2492,7 +2492,7 @@
   "commoncrawl": {
    "url": "https://index.commoncrawl.org/ccbot.json",
    "creationTime": "2026-08-11T13:40:00Z",
-   "fetched": "2026-12-16T01:31:45.503Z",
+   "fetched": "2026-12-22T12:57:45.412Z",
    "v4": [
     "3.41.188.32/29",
     "18.97.9.168/29",
@@ -2506,7 +2506,7 @@
   "duckduckgo": {
    "url": "https://duckduckgo.com/duckassistbot.json",
    "creationTime": "2026-09-01T12:44:58.000000",
-   "fetched": "2026-12-16T01:31:45.503Z",
+   "fetched": "2026-12-22T12:57:45.412Z",
    "v4": [
     "104.43.54.127/32",
     "104.43.55.116/32",
@@ -3000,7 +3000,7 @@
   "mistral-user": {
    "url": "https://mistral.ai/mistralai-user-ips.json",
    "creationTime": "2025-02-19T12:00:00.000000",
-   "fetched": "2026-12-16T01:31:45.503Z",
+   "fetched": "2026-12-22T12:57:45.412Z",
    "v4": [
     "20.240.160.161/32",
     "20.240.160.1/32",
@@ -3012,7 +3012,7 @@
   "mistral-index": {
    "url": "https://mistral.ai/mistralai-index-ips.json",
    "creationTime": "2026-04-19T12:00:00.000000",
-   "fetched": "2026-12-16T01:31:45.503Z",
+   "fetched": "2026-12-22T12:57:45.412Z",
    "v4": [
     "135.225.57.92/32",
     "20.240.192.194/32"
